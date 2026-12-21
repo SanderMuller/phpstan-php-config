@@ -1,0 +1,11 @@
+# Every action is pinned to a full commit SHA, with its release in a comment
+# that Dependabot keeps up to date. The repository setting "Require actions to
+# be pinned to a full-length commit SHA" rejects a tag, and zizmor's
+# unpinned-uses rule reports one.
+rules:
+  # update-changelog.yml needs persist-credentials (the default) so
+  # git-auto-commit-action can push the CHANGELOG commit with the
+  # checkout's stored credential — this is deliberate, not an oversight.
+  artipacked:
+    ignore:
+      - update-changelog.yml

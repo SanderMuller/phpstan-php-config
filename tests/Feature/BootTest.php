@@ -1,0 +1,141 @@
+<?php declare(strict_types=1);
+
+use SanderMuller\PhpstanPhpConfig\Tests\Support\FixtureProject;
+
+/*
+ * Runs the real PHPStan binary on a copy of tests/Fixtures/project. src/Broken.php has one
+ * return.type error at level 3 and above. These tests prove what the unit tests cannot: that
+ * PHPStan loads the config the builder returns, and that a change in the resolved config reaches
+ * PHPStan.
+ */
+
+beforeEach(function (): void {
+    $this->project = FixtureProject::create();
+});
+
+afterEach(function (): void {
+    $this->project->remove();
+});
+
+/**
+ * An entry file whose resolved config depends on a flag file, not on its own text. It returns
+ * $terminal(): build() or toArray().
+ */
+function flagConfig(string $terminal): string
+{
+    return <<<PHP
+        \$config = PHPStanConfig::configure(__DIR__)
+            ->withPaths(['src'])
+            ->withLevel(5)
+            ->withTmpDir('.cache/phpstan');
+
+        if (is_file(__DIR__ . '/ignore.flag')) {
+            \$config->withIgnoredError(identifier: 'return.type', paths: ['src/*']);
+        }
+
+        return \$config->{$terminal}();
+        PHP;
+}
+
+it('loads the config with -c phpstan.php', function (): void {
+    $this->project->writeConfig("return PHPStanConfig::configure(__DIR__)->withPaths(['src'])->withLevel(5)->withTmpDir('.cache/phpstan')->build();");
+
+    $result = $this->project->analyse();
+
+    expect($result['identifiers'])->toBe(['return.type'], $result['output']);
+});
+
+it('loads the config through the NEON stub without -c', function (): void {
+    $this->project->writeConfig("return PHPStanConfig::configure(__DIR__)->withPaths(['src'])->withLevel(5)->withTmpDir('.cache/phpstan')->build();");
+    $this->project->writeNeonStub();
+
+    $result = $this->project->analyse([]);
+
+    expect($result['identifiers'])->toBe(['return.type'], $result['output'])
+        ->and($result['output'])->toContain('phpstan.neon.dist');
+});
+
+it('reaches PHPStan after each change in the resolved config, and a relative ignore path matches', function (): void {
+    $this->project->writeConfig(flagConfig('build'));
+    $flag = $this->project->root . '/ignore.flag';
+
+    expect($this->project->analyse()['identifiers'])->toBe(['return.type']);
+
+    touch($flag);
+    $ignored = $this->project->analyse();
+    expect($ignored['identifiers'])->toBe([], $ignored['output'])->and($ignored['exit'])->toBe(0);
+
+    unlink($flag);
+    expect($this->project->analyse()['identifiers'])->toBe(['return.type']);
+});
+
+it('documents the stale container that build() prevents: a plain returned array keeps the old result', function (): void {
+    $this->project->writeConfig(flagConfig('toArray'));
+
+    expect($this->project->analyse()['identifiers'])->toBe(['return.type']);
+
+    touch($this->project->root . '/ignore.flag');
+
+    // PHPStan keys its container on the hash of each config file. phpstan.php did not change,
+    // so PHPStan keeps the container without the ignore. If this starts to fail, PHPStan now
+    // hashes what a PHP config returns, and the generated include is no longer needed.
+    expect($this->project->analyse()['identifiers'])->toBe(['return.type']);
+});
+
+it('generates a baseline and then includes it', function (): void {
+    $this->project->writeConfig("return PHPStanConfig::configure(__DIR__)->withPaths(['src'])->withLevel(5)->withTmpDir('.cache/phpstan')->withBaseline()->build();");
+
+    $generate = $this->project->run(['analyse', '-c', 'phpstan.php', '--no-progress', '--generate-baseline']);
+
+    expect($generate->getExitCode())->toBe(0, $generate->getOutput() . $generate->getErrorOutput())
+        ->and($this->project->root . '/phpstan-baseline.neon')
+        ->toBeFile();
+
+    $result = $this->project->analyse();
+
+    expect($result['identifiers'])->toBe([], $result['output'])->and($result['exit'])->toBe(0);
+});
+
+it('excludes a path from analysis', function (): void {
+    $this->project->writeConfig("return PHPStanConfig::configure(__DIR__)->withPaths(['src'])->withExcludePaths(['src/Broken.php'])->withLevel(5)->withTmpDir('.cache/phpstan')->build();");
+
+    $result = $this->project->analyse();
+
+    expect($result['identifiers'])->toBe([], $result['output'])->and($result['exit'])->toBe(0);
+});
+
+it('shows absolute paths in dump-parameters', function (): void {
+    $this->project->writeConfig("return PHPStanConfig::configure(__DIR__)->withPaths(['src'])->withLevel(5)->withTmpDir('.cache/phpstan')->build();");
+
+    $process = $this->project->run(['dump-parameters', '-c', 'phpstan.php', '--json']);
+    $parameters = json_decode($process->getOutput(), true);
+
+    expect(is_array($parameters) ? $parameters : $process->getErrorOutput())->toMatchArray([
+        'paths' => [$this->project->root . '/src'],
+        'tmpDir' => $this->project->root . '/.cache/phpstan',
+    ]);
+});
+
+it('leaves an unknown level to PHPStan, which fails the run', function (): void {
+    $this->project->writeConfig("return PHPStanConfig::configure(__DIR__)->withPaths(['src'])->withLevel(11)->withTmpDir('.cache/phpstan')->build();");
+
+    $result = $this->project->analyse();
+
+    expect($result['exit'])->not->toBe(0)
+        ->and($result['output'])->toContain('config.level11.neon was not found');
+});
+
+it('runs the README example through the NEON stub', function (): void {
+    $readme = (string) file_get_contents(dirname(__DIR__, 2) . '/README.md');
+    $found = preg_match('/```php\n(<\?php declare\(strict_types=1\);.*?)```/s', $readme, $example);
+
+    expect($found)->toBe(1);
+
+    file_put_contents($this->project->root . '/phpstan.php', $example[1] ?? '');
+    mkdir($this->project->root . '/tests');
+    $this->project->writeNeonStub();
+
+    $result = $this->project->analyse([]);
+
+    expect($result['identifiers'])->toBe(['return.type'], $result['output']);
+});

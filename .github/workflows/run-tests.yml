@@ -1,0 +1,93 @@
+name: run-tests
+
+permissions:
+  contents: read
+
+on:
+  push:
+    paths:
+      - '**.php'
+      - '.github/workflows/run-tests.yml'
+      - 'phpunit.xml'
+      - 'composer.json'
+      - 'composer.lock'
+  pull_request:
+    paths:
+      - '**.php'
+      - '.github/workflows/run-tests.yml'
+      - 'phpunit.xml'
+      - 'composer.json'
+      - 'composer.lock'
+  # Weekly on the newest PHPStan 2.x: a release that changes how PHPStan loads a PHP config fails here.
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.4', '8.5']
+        # prefer-lowest runs the boot tests on the lowest phpstan/phpstan the package allows.
+        stability: [prefer-lowest, prefer-stable]
+
+    name: P${{ matrix.php }} - ${{ matrix.stability }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+
+      - name: Install dependencies
+        run: composer update --${{ matrix.stability }} --prefer-dist --no-interaction
+
+      - name: Execute tests
+        run: vendor/bin/pest --ci
+
+  # prefer-lowest cannot reach the phpstan/phpstan floor: the dev tools (Rector, symplify,
+  # type-coverage, the Pest PHPStan plugin) need a newer PHPStan. This job removes them and
+  # runs the suite on the floor that composer.json allows.
+  phpstan-floor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    name: PHPStan floor (2.1.0)
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.4'
+          coverage: none
+
+      - name: Remove the dev tools that need a newer PHPStan
+        run: >-
+          composer remove --dev --no-update --no-interaction
+          rector/rector sandermuller/rector-preset pestphp/pest-plugin-rector pestphp/pest-plugin-phpstan
+          symplify/phpstan-rules tomasvotruba/type-coverage tomasvotruba/cognitive-complexity
+          spaze/phpstan-disallowed-calls phpstan/phpstan-strict-rules phpstan/phpstan-deprecation-rules phpstan/phpstan-phpunit
+
+      - name: Pin PHPStan to the floor
+        run: composer require --no-update --no-interaction phpstan/phpstan:2.1.0
+
+      - name: Install dependencies
+        run: composer update --prefer-dist --no-interaction --with-all-dependencies
+
+      - name: Execute tests
+        run: vendor/bin/pest --ci
