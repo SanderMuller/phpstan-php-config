@@ -139,3 +139,30 @@ it('runs the README example through the NEON stub', function (): void {
 
     expect($result['identifiers'])->toBe(['return.type'], $result['output']);
 });
+
+it('replaces a list that PHPStan sets with withReplacedParameter(), where withParameters() appends to it', function (): void {
+    $dump = function (string $method): array {
+        $this->project->writeConfig("return PHPStanConfig::configure(__DIR__)->withPaths(['src'])->withLevel(5)->withTmpDir('.cache/phpstan')->{$method}->build();");
+        $process = $this->project->run(['dump-parameters', '-c', 'phpstan.php', '--json']);
+        $parameters = json_decode($process->getOutput(), associative: true);
+
+        return is_array($parameters) && is_array($parameters['dynamicConstantNames'] ?? null) ? $parameters['dynamicConstantNames'] : [$process->getErrorOutput()];
+    };
+
+    $merged = $dump("withParameters(['dynamicConstantNames' => ['MY_FLAG']])");
+    $replaced = $dump("withReplacedParameter('dynamicConstantNames', ['MY_FLAG'])");
+
+    expect($merged)->toContain('MY_FLAG')->and(count($merged))->toBeGreaterThan(1)
+        ->and($replaced)->toBe(['MY_FLAG']);
+});
+
+it('ignores an error with a counted entry and with a list of messages', function (string $ignore): void {
+    $this->project->writeConfig("return PHPStanConfig::configure(__DIR__)->withPaths(['src'])->withLevel(5)->withTmpDir('.cache/phpstan')->{$ignore}->build();");
+
+    $result = $this->project->analyse();
+
+    expect($result['identifiers'])->toBe([], $result['output'])->and($result['exit'])->toBe(0);
+})->with([
+    'count' => ["withIgnoredError(identifier: 'return.type', paths: ['src/Broken.php'], count: 1)"],
+    'messages' => ["withIgnoredError(messages: ['#^Never matches$#', '#should return#'], reportUnmatched: false)"],
+]);
