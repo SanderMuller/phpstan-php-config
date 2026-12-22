@@ -15,7 +15,7 @@ The package follows [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.h
 ### Methods
 
 - `PHPStanConfig::configure(string $projectRoot): self`
-- `withPaths()`, `withExcludePaths()`, `withLevel()`, `withTmpDir()`, `withBootstrapFiles()`, `withIncludes()`, `withBleedingEdge()`, `withBaseline()`, `withRules()`, `withIgnoredError()`, `withParameters()`, `withReplacedParameter()`, `withService()`, `withConfig()`
+- `withPaths()`, `withExcludePaths()`, `withLevel()`, `withTmpDir()`, `withBootstrapFiles()`, `withStubFiles()`, `withIncludes()`, `withBleedingEdge()`, `withBaseline()`, `withRules()`, `withIgnoredError()`, `withParameters()`, `withReplacedParameter()`, `withService()`, `withConfig()`
 - `withoutIncludes()`, `withoutRules()`, `withoutIgnoredErrors()`
 - `toArray(): array<string, mixed>`: the resolved config
 - `build(): array{includes: list<string>}`: writes the generated include and returns the array for PHPStan

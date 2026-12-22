@@ -89,6 +89,16 @@ final class PHPStanConfig
     }
 
     /**
+     * Appends stub files, which override the PHPDoc types of the code they stub.
+     *
+     * @param list<string> $files
+     */
+    public function withStubFiles(array $files): self
+    {
+        return $this->withParameters(['stubFiles' => $files]);
+    }
+
+    /**
      * @param list<string> $files
      */
     public function withIncludes(array $files): self
