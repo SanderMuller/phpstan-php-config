@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## v1.2.0 - 2026-12-22
+
+`withStubFiles()` and `withScanFiles()` append stub files and scan files, as `withBootstrapFiles()` appends bootstrap files. Relative paths resolve against the project root.
+
+```php
+return PHPStanConfig::configure(__DIR__)
+    ->withStubFiles([
+        'phpstan-stubs/Session.stub',
+    ])
+    ->withScanFiles([
+        'tests/Pest.php',
+    ])
+    ->build();
+```
+
+**Full Changelog**: https://github.com/SanderMuller/phpstan-php-config/compare/v1.1.0...v1.2.0
+
 ## v1.1.0 - 2026-12-22
 
 Three things a `phpstan.php` could only write through raw arrays now have a method.
