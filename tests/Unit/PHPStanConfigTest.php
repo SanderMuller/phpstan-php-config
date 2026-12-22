@@ -195,9 +195,75 @@ describe('rules and ignored errors', function (): void {
         ]);
     });
 
-    it('needs an identifier or a message for an ignored error', function (): void {
+    it('needs an identifier, a message or messages for an ignored error', function (): void {
         PHPStanConfig::configure($this->root)->withIgnoredError(paths: ['tests/*']);
-    })->throws(InvalidArgumentException::class, 'needs an identifier or a message');
+    })->throws(InvalidArgumentException::class, 'needs an identifier, a message or messages');
+
+    it('writes a list of messages', function (): void {
+        $config = PHPStanConfig::configure($this->root)
+            ->withIgnoredError(identifier: 'staticMethod.dynamicCall', reportUnmatched: false, messages: ['#Builder#', '#View::title#']);
+
+        expect(parametersOf($config)['ignoreErrors'])->toBe([
+            ['identifier' => 'staticMethod.dynamicCall', 'messages' => ['#Builder#', '#View::title#'], 'reportUnmatched' => false],
+        ]);
+    });
+
+    it('takes a message or messages, not both', function (): void {
+        PHPStanConfig::configure($this->root)->withIgnoredError(message: '#a#', messages: ['#b#']);
+    })->throws(InvalidArgumentException::class, 'takes a message or messages, not both');
+
+    it('writes a counted entry with the singular path', function (): void {
+        $config = PHPStanConfig::configure($this->root)
+            ->withIgnoredError(identifier: 'return.type', paths: ['src/Broken.php'], count: 2);
+
+        expect(parametersOf($config)['ignoreErrors'])->toBe([
+            ['identifier' => 'return.type', 'path' => $this->root . '/src/Broken.php', 'count' => 2],
+        ]);
+    });
+
+    it('needs a path with a count', function (): void {
+        PHPStanConfig::configure($this->root)->withIgnoredError(identifier: 'return.type', count: 1);
+    })->throws(InvalidArgumentException::class, 'needs exactly one path with a count');
+
+    it('takes only one path with a count', function (): void {
+        PHPStanConfig::configure($this->root)->withIgnoredError(identifier: 'return.type', paths: ['src/A.php', 'src/B.php'], count: 1);
+    })->throws(InvalidArgumentException::class, 'needs exactly one path with a count');
+});
+
+describe('withService()', function (): void {
+    it('appends a service and leaves out empty arguments and tags', function (): void {
+        $config = PHPStanConfig::configure($this->root)
+            ->withService('\\App\\PHPStan\\StrExtension', tags: ['phpstan.broker.dynamicFunctionReturnTypeExtension'])
+            ->withService('App\\PHPStan\\TokenExtension', arguments: ['parser' => '@currentPhpVersionSimpleDirectParser']);
+
+        expect($config->toArray()['services'])->toBe([
+            ['class' => 'App\\PHPStan\\StrExtension', 'tags' => ['phpstan.broker.dynamicFunctionReturnTypeExtension']],
+            ['class' => 'App\\PHPStan\\TokenExtension', 'arguments' => ['parser' => '@currentPhpVersionSimpleDirectParser']],
+        ]);
+    });
+});
+
+describe('withReplacedParameter()', function (): void {
+    it('replaces the value at a dotted path and keeps its siblings', function (): void {
+        $config = PHPStanConfig::configure($this->root)
+            ->withParameters(['laravel' => ['staticMacroClasses' => ['A'], 'rules' => ['modelMake' => false]]])
+            ->withReplacedParameter('laravel.staticMacroClasses', ['B', 'C']);
+
+        expect(parametersOf($config)['laravel'])->toBe([
+            'staticMacroClasses' => ['_prevent_merging' => true, 'B', 'C'],
+            'rules' => ['modelMake' => false],
+        ]);
+    });
+
+    it('sets a scalar without the replace marker', function (): void {
+        $config = PHPStanConfig::configure($this->root)->withReplacedParameter('strictRules.allRules', false);
+
+        expect(parametersOf($config)['strictRules'])->toBe(['allRules' => false]);
+    });
+
+    it('rejects a path with an empty segment', function (): void {
+        PHPStanConfig::configure($this->root)->withReplacedParameter('laravel..rules', []);
+    })->throws(InvalidArgumentException::class, 'is not a dotted parameter path');
 });
 
 describe('withParameters() and withConfig()', function (): void {

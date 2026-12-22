@@ -21,6 +21,12 @@ final class PHPStanConfig
     public const string BLEEDING_EDGE = 'phar://phpstan.phar/conf/bleedingEdge.neon';
 
     /**
+     * The key that tells PHPStan's config loader to replace an array instead of merging into it,
+     * as a NEON key ending in "!" does.
+     */
+    private const string PREVENT_MERGING = '_prevent_merging';
+
+    /**
      * @var array<string, mixed>
      */
     private array $config = [];
@@ -112,27 +118,93 @@ final class PHPStanConfig
     }
 
     /**
-     * Appends one ignoreErrors entry. An entry with rawMessage, count or the singular path goes
-     * through withParameters().
+     * Appends one ignoreErrors entry. With $count, give exactly one path: PHPStan matches a
+     * counted entry against its singular path key. An entry with rawMessage goes through
+     * withParameters().
      *
      * @param list<string> $paths
+     * @param list<string> $messages
      */
     public function withIgnoredError(
         ?string $identifier = null,
         ?string $message = null,
         array $paths = [],
         ?bool $reportUnmatched = null,
+        array $messages = [],
+        ?int $count = null,
     ): self {
-        if ($identifier === null && $message === null) {
-            throw new InvalidArgumentException('withIgnoredError() needs an identifier or a message.');
+        if ($identifier === null && $message === null && $messages === []) {
+            throw new InvalidArgumentException('withIgnoredError() needs an identifier, a message or messages.');
+        }
+
+        if ($message !== null && $messages !== []) {
+            throw new InvalidArgumentException('withIgnoredError() takes a message or messages, not both.');
+        }
+
+        if ($count !== null && count($paths) !== 1) {
+            throw new InvalidArgumentException('withIgnoredError() needs exactly one path with a count.');
         }
 
         $entry = array_filter(
-            ['identifier' => $identifier, 'message' => $message, 'paths' => $paths === [] ? null : $paths, 'reportUnmatched' => $reportUnmatched],
+            [
+                'identifier' => $identifier,
+                'message' => $message,
+                'messages' => $messages === [] ? null : $messages,
+                'path' => $count === null ? null : $paths[0],
+                'paths' => $count !== null || $paths === [] ? null : $paths,
+                'count' => $count,
+                'reportUnmatched' => $reportUnmatched,
+            ],
             static fn (mixed $value): bool => $value !== null,
         );
 
         return $this->withParameters(['ignoreErrors' => [$entry]]);
+    }
+
+    /**
+     * Registers a service, such as a project's own PHPStan extension with its tags.
+     *
+     * @param array<array-key, mixed> $arguments
+     * @param list<string> $tags
+     */
+    public function withService(string $class, array $arguments = [], array $tags = []): self
+    {
+        $service = array_filter(
+            ['class' => ltrim($class, '\\'), 'arguments' => $arguments, 'tags' => $tags],
+            static fn (mixed $value): bool => $value !== [],
+        );
+
+        return $this->withConfig(['services' => [$service]]);
+    }
+
+    /**
+     * Sets one parameter, at a dotted path such as "laravel.staticMacroClasses", and replaces its
+     * value. An array value also replaces what PHPStan or an extension sets for that key, where
+     * withParameters() merges into it and appends to its lists.
+     */
+    public function withReplacedParameter(string $path, mixed $value): self
+    {
+        $keys = explode('.', $path);
+
+        if (in_array('', $keys, true)) {
+            throw new InvalidArgumentException(sprintf('withReplacedParameter(): "%s" is not a dotted parameter path.', $path));
+        }
+
+        $parameters = $this->parameters();
+        $node = &$parameters;
+
+        foreach ($keys as $key) {
+            if (! is_array($node[$key] ?? null)) {
+                $node[$key] = [];
+            }
+
+            $node = &$node[$key];
+        }
+
+        $node = is_array($value) ? [self::PREVENT_MERGING => true] + $value : $value;
+        unset($node);
+
+        return $this->withConfig(['parameters' => $parameters], replace: true);
     }
 
     /**
