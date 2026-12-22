@@ -139,7 +139,7 @@ final class PHPStanConfig
 
     /**
      * Appends one ignoreErrors entry. With $count, give exactly one path: PHPStan matches a
-     * counted entry against its singular path key. An entry with rawMessage goes through
+     * counted entry against its singular path key. PHPStan accepts $identifiers from 2.1.19. An entry with rawMessage goes through
      * withParameters().
      *
      * @param list<string> $paths

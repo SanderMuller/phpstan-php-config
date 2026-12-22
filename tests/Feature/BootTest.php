@@ -1,5 +1,6 @@
 <?php declare(strict_types=1);
 
+use Composer\InstalledVersions;
 use SanderMuller\PhpstanPhpConfig\Tests\Support\FixtureProject;
 
 /*
@@ -156,7 +157,7 @@ it('replaces a list that PHPStan sets with withReplacedParameter(), where withPa
         ->and($replaced)->toBe(['MY_FLAG']);
 });
 
-it('ignores an error with a counted entry, a list of messages and a list of identifiers', function (string $ignore): void {
+it('ignores an error with a counted entry and with a list of messages', function (string $ignore): void {
     $this->project->writeConfig("return PHPStanConfig::configure(__DIR__)->withPaths(['src'])->withLevel(5)->withTmpDir('.cache/phpstan')->{$ignore}->build();");
 
     $result = $this->project->analyse();
@@ -165,8 +166,18 @@ it('ignores an error with a counted entry, a list of messages and a list of iden
 })->with([
     'count' => ["withIgnoredError(identifier: 'return.type', paths: ['src/Broken.php'], count: 1)"],
     'messages' => ["withIgnoredError(messages: ['#^Never matches$#', '#should return#'], reportUnmatched: false)"],
-    'identifiers' => ["withIgnoredError(identifiers: ['return.type', 'return.missing'], reportUnmatched: false)"],
 ]);
+
+it('ignores an error with a list of identifiers', function (): void {
+    $this->project->writeConfig("return PHPStanConfig::configure(__DIR__)->withPaths(['src'])->withLevel(5)->withTmpDir('.cache/phpstan')->withIgnoredError(identifiers: ['return.type', 'return.missing'], reportUnmatched: false)->build();");
+
+    $result = $this->project->analyse();
+
+    expect($result['identifiers'])->toBe([], $result['output'])->and($result['exit'])->toBe(0);
+})->skip(
+    fn (): bool => version_compare((string) InstalledVersions::getPrettyVersion('phpstan/phpstan'), '2.1.19', '<'),
+    'PHPStan accepts a list of identifiers from 2.1.19.',
+);
 
 it('passes stub files to PHPStan as absolute paths', function (): void {
     file_put_contents($this->project->root . '/greeting.stub', "<?php\n\nclass Greeting {}\n");
