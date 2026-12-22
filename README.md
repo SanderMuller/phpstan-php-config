@@ -64,10 +64,11 @@ Relative paths resolve against the root you pass to `configure()`, in the same k
 | `withBleedingEdge()` | Includes `bleedingEdge.neon` once |
 | `withBaseline(file = 'phpstan-baseline.neon')` | Includes the baseline when the file exists |
 | `withRules(list)` | Appends to `rules` |
-| `withIgnoredError(identifier, message, paths, reportUnmatched, messages, count)` | Appends one `ignoreErrors` entry. With `count`, give exactly one path |
+| `withIgnoredError(identifier, message, paths, reportUnmatched, messages, count, identifiers)` | Appends one `ignoreErrors` entry. With `count`, give exactly one path |
 | `withParameters(array, replace: false)` | Merges into `parameters`: maps merge, lists append, scalars replace. `replace: true` replaces each key given |
 | `withReplacedParameter(path, value)` | Sets the parameter at a dotted path, such as `laravel.staticMacroClasses`. An array replaces what PHPStan or an extension sets there, where `withParameters()` appends to it |
 | `withService(class, arguments, tags)` | Appends one service, such as a project's own PHPStan extension |
+| `withStubbedMethods(class, methods)` | Adds runtime methods of a class, as name => return type, to `stubbedMethods`. Needs `hihaho/phpstan-rules` |
 | `withConfig(array, replace: false)` | The same for any top-level section, such as `services` |
 | `withoutIncludes(list)`, `withoutRules(list)`, `withoutIgnoredErrors(identifiers)` | Remove entries; throw when nothing matches |
 | `toArray()` | The resolved config, without writing a file |

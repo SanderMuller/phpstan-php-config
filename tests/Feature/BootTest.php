@@ -156,7 +156,7 @@ it('replaces a list that PHPStan sets with withReplacedParameter(), where withPa
         ->and($replaced)->toBe(['MY_FLAG']);
 });
 
-it('ignores an error with a counted entry and with a list of messages', function (string $ignore): void {
+it('ignores an error with a counted entry, a list of messages and a list of identifiers', function (string $ignore): void {
     $this->project->writeConfig("return PHPStanConfig::configure(__DIR__)->withPaths(['src'])->withLevel(5)->withTmpDir('.cache/phpstan')->{$ignore}->build();");
 
     $result = $this->project->analyse();
@@ -165,6 +165,7 @@ it('ignores an error with a counted entry and with a list of messages', function
 })->with([
     'count' => ["withIgnoredError(identifier: 'return.type', paths: ['src/Broken.php'], count: 1)"],
     'messages' => ["withIgnoredError(messages: ['#^Never matches$#', '#should return#'], reportUnmatched: false)"],
+    'identifiers' => ["withIgnoredError(identifiers: ['return.type', 'return.missing'], reportUnmatched: false)"],
 ]);
 
 it('passes stub files to PHPStan as absolute paths', function (): void {
