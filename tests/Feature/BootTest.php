@@ -166,3 +166,25 @@ it('ignores an error with a counted entry and with a list of messages', function
     'count' => ["withIgnoredError(identifier: 'return.type', paths: ['src/Broken.php'], count: 1)"],
     'messages' => ["withIgnoredError(messages: ['#^Never matches$#', '#should return#'], reportUnmatched: false)"],
 ]);
+
+it('passes stub files to PHPStan as absolute paths', function (): void {
+    file_put_contents($this->project->root . '/greeting.stub', "<?php\n\nclass Greeting {}\n");
+    $this->project->writeConfig("return PHPStanConfig::configure(__DIR__)->withPaths(['src'])->withLevel(5)->withTmpDir('.cache/phpstan')->withStubFiles(['greeting.stub'])->build();");
+
+    $process = $this->project->run(['dump-parameters', '-c', 'phpstan.php', '--json']);
+    $parameters = json_decode($process->getOutput(), associative: true);
+
+    expect(is_array($parameters) && is_array($parameters['stubFiles'] ?? null) ? $parameters['stubFiles'] : [$process->getErrorOutput()])
+        ->toContain($this->project->root . '/greeting.stub');
+});
+
+it('passes scan files to PHPStan as absolute paths', function (): void {
+    file_put_contents($this->project->root . '/helpers.php', "<?php\n\nfunction helper(): int { return 1; }\n");
+    $this->project->writeConfig("return PHPStanConfig::configure(__DIR__)->withPaths(['src'])->withLevel(5)->withTmpDir('.cache/phpstan')->withScanFiles(['helpers.php'])->build();");
+
+    $process = $this->project->run(['dump-parameters', '-c', 'phpstan.php', '--json']);
+    $parameters = json_decode($process->getOutput(), associative: true);
+
+    expect(is_array($parameters) && is_array($parameters['scanFiles'] ?? null) ? $parameters['scanFiles'] : [$process->getErrorOutput()])
+        ->toBe([$this->project->root . '/helpers.php']);
+});

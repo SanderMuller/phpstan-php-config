@@ -58,6 +58,8 @@ Relative paths resolve against the root you pass to `configure()`, in the same k
 | `withLevel(int\|string)` | Replaces `level` |
 | `withTmpDir(string)` | Replaces `tmpDir` |
 | `withBootstrapFiles(list)` | Appends to `bootstrapFiles` |
+| `withStubFiles(list)` | Appends to `stubFiles` |
+| `withScanFiles(list)` | Appends to `scanFiles` |
 | `withIncludes(list)` | Appends to `includes` |
 | `withBleedingEdge()` | Includes `bleedingEdge.neon` once |
 | `withBaseline(file = 'phpstan-baseline.neon')` | Includes the baseline when the file exists |

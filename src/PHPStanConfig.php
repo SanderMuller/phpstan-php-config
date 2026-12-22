@@ -89,6 +89,26 @@ final class PHPStanConfig
     }
 
     /**
+     * Appends stub files, which override the PHPDoc types of the code they stub.
+     *
+     * @param list<string> $files
+     */
+    public function withStubFiles(array $files): self
+    {
+        return $this->withParameters(['stubFiles' => $files]);
+    }
+
+    /**
+     * Appends files that PHPStan scans for symbols but does not analyse.
+     *
+     * @param list<string> $files
+     */
+    public function withScanFiles(array $files): self
+    {
+        return $this->withParameters(['scanFiles' => $files]);
+    }
+
+    /**
      * @param list<string> $files
      */
     public function withIncludes(array $files): self

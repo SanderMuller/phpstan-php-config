@@ -138,6 +138,18 @@ describe('paths', function (): void {
         expect(parametersOf($config)['bootstrapFiles'])->toBe([$this->root . '/a.php', $this->root . '/b.php']);
     });
 
+    it('appends stub files and resolves them', function (): void {
+        $config = PHPStanConfig::configure($this->root)->withStubFiles(['stubs/a.stub'])->withStubFiles(['stubs/b.stub', 'stubs/a.stub']);
+
+        expect(parametersOf($config)['stubFiles'])->toBe([$this->root . '/stubs/a.stub', $this->root . '/stubs/b.stub']);
+    });
+
+    it('appends scan files and resolves them', function (): void {
+        $config = PHPStanConfig::configure($this->root)->withScanFiles(['tests/Pest.php'])->withScanFiles(['tests/Pest.php', 'helpers.php']);
+
+        expect(parametersOf($config)['scanFiles'])->toBe([$this->root . '/tests/Pest.php', $this->root . '/helpers.php']);
+    });
+
     it('sets the level and the tmpDir, replacing an earlier value', function (): void {
         $config = PHPStanConfig::configure($this->root)->withLevel(5)->withLevel('max')->withTmpDir('one')->withTmpDir('.cache/phpstan');
 
