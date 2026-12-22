@@ -31,12 +31,17 @@ Then write `phpstan.php`:
 use SanderMuller\PhpstanPhpConfig\PHPStanConfig;
 
 return PHPStanConfig::configure(__DIR__)
-    ->withPaths(['src', 'tests'])
+    ->withPaths([
+        'src',
+        'tests',
+    ])
     ->withLevel('max')
     ->withBleedingEdge()
     ->withBaseline()
     ->withIgnoredError(identifier: 'trait.unused', reportUnmatched: false)
-    ->withParameters(['treatPhpDocTypesAsCertain' => false])
+    ->withParameters([
+        'treatPhpDocTypesAsCertain' => false,
+    ])
     ->build();
 ```
 
