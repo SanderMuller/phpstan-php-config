@@ -99,6 +99,16 @@ final class PHPStanConfig
     }
 
     /**
+     * Appends files that PHPStan scans for symbols but does not analyse.
+     *
+     * @param list<string> $files
+     */
+    public function withScanFiles(array $files): self
+    {
+        return $this->withParameters(['scanFiles' => $files]);
+    }
+
+    /**
      * @param list<string> $files
      */
     public function withIncludes(array $files): self
