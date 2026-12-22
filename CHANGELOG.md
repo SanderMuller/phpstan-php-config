@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## v1.3.0 - 2026-12-22
+
+`withIgnoredError()` takes `identifiers`, a list, in place of `identifier`. PHPStan accepts that list from 2.1.19. `withStubbedMethods()` declares methods that a class has only at runtime, for the `stubbedMethods` parameter of `hihaho/phpstan-rules`.
+
+```php
+return PHPStanConfig::configure(__DIR__)
+    ->withIgnoredError(
+        identifiers: [
+            'cast.int',
+            'cast.string',
+        ],
+        paths: [
+            'tests',
+        ],
+    )
+    ->withStubbedMethods(Faker\Generator::class, [
+        'videoTime' => 'int',
+    ])
+    ->build();
+```
+
+`withoutIgnoredErrors()` removes an identifier from such a list too, and drops the entry when the list is empty.
+
+**Full Changelog**: https://github.com/SanderMuller/phpstan-php-config/compare/v1.2.0...v1.3.0
+
 ## v1.2.0 - 2026-12-22
 
 `withStubFiles()` and `withScanFiles()` append stub files and scan files, as `withBootstrapFiles()` appends bootstrap files. Relative paths resolve against the project root.
