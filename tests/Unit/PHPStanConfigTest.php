@@ -1,5 +1,6 @@
 <?php declare(strict_types=1);
 
+use Faker\Generator;
 use SanderMuller\PhpstanPhpConfig\PHPStanConfig;
 use SanderMuller\PhpstanPhpConfig\Tests\Support\TemporaryDirectory;
 
@@ -207,9 +208,22 @@ describe('rules and ignored errors', function (): void {
         ]);
     });
 
-    it('needs an identifier, a message or messages for an ignored error', function (): void {
+    it('appends an ignored error with a list of identifiers', function (): void {
+        $config = PHPStanConfig::configure($this->root)
+            ->withIgnoredError(message: '#mixed#', identifiers: ['cast.int', 'cast.string']);
+
+        expect($config->toArray())->toBe(['parameters' => ['ignoreErrors' => [
+            ['identifiers' => ['cast.int', 'cast.string'], 'message' => '#mixed#'],
+        ]]]);
+    });
+
+    it('refuses an identifier together with identifiers', function (): void {
+        PHPStanConfig::configure($this->root)->withIgnoredError(identifier: 'cast.int', identifiers: ['cast.string']);
+    })->throws(InvalidArgumentException::class, 'not both');
+
+    it('needs an identifier, identifiers, a message or messages for an ignored error', function (): void {
         PHPStanConfig::configure($this->root)->withIgnoredError(paths: ['tests/*']);
-    })->throws(InvalidArgumentException::class, 'needs an identifier, a message or messages');
+    })->throws(InvalidArgumentException::class, 'needs an identifier, identifiers, a message or messages');
 
     it('writes a list of messages', function (): void {
         $config = PHPStanConfig::configure($this->root)
@@ -337,6 +351,15 @@ describe('without*()', function (): void {
         expect($config->toArray()['rules'])->toBe(['App\\RuleA']);
     });
 
+    it('removes one identifier from a list, and the entry when its list is empty', function (): void {
+        $config = PHPStanConfig::configure($this->root)
+            ->withIgnoredError(identifiers: ['cast.int', 'cast.string'])
+            ->withIgnoredError(identifiers: ['cast.int'])
+            ->withoutIgnoredErrors(['cast.int']);
+
+        expect($config->toArray())->toBe(['parameters' => ['ignoreErrors' => [['identifiers' => ['cast.string']]]]]);
+    });
+
     it('removes every ignored error with the identifier', function (): void {
         $config = PHPStanConfig::configure($this->root)
             ->withIgnoredError(identifier: 'trait.unused')
@@ -365,4 +388,16 @@ describe('without*()', function (): void {
     it('says none when the builder holds no entry', function (): void {
         PHPStanConfig::configure($this->root)->withoutRules(['App\\RuleA']);
     })->throws(InvalidArgumentException::class, 'Present: none');
+});
+
+it('merges the stubbed methods of each class', function (): void {
+    $config = PHPStanConfig::configure($this->root)
+        ->withStubbedMethods(Generator::class, ['vtt' => 'string'])
+        ->withStubbedMethods(Generator::class, ['videoTime' => 'int'])
+        ->withStubbedMethods('\\Acme\\Fluent', ['instant' => '$this']);
+
+    expect($config->toArray())->toBe(['parameters' => ['stubbedMethods' => [
+        Generator::class => ['vtt' => 'string', 'videoTime' => 'int'],
+        'Acme\\Fluent' => ['instant' => '$this'],
+    ]]]);
 });

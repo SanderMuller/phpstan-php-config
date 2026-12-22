@@ -139,11 +139,12 @@ final class PHPStanConfig
 
     /**
      * Appends one ignoreErrors entry. With $count, give exactly one path: PHPStan matches a
-     * counted entry against its singular path key. An entry with rawMessage goes through
+     * counted entry against its singular path key. PHPStan accepts $identifiers from 2.1.19. An entry with rawMessage goes through
      * withParameters().
      *
      * @param list<string> $paths
      * @param list<string> $messages
+     * @param list<string> $identifiers
      */
     public function withIgnoredError(
         ?string $identifier = null,
@@ -152,9 +153,14 @@ final class PHPStanConfig
         ?bool $reportUnmatched = null,
         array $messages = [],
         ?int $count = null,
+        array $identifiers = [],
     ): self {
-        if ($identifier === null && $message === null && $messages === []) {
-            throw new InvalidArgumentException('withIgnoredError() needs an identifier, a message or messages.');
+        if ($identifier === null && $identifiers === [] && $message === null && $messages === []) {
+            throw new InvalidArgumentException('withIgnoredError() needs an identifier, identifiers, a message or messages.');
+        }
+
+        if ($identifier !== null && $identifiers !== []) {
+            throw new InvalidArgumentException('withIgnoredError() takes an identifier or identifiers, not both.');
         }
 
         if ($message !== null && $messages !== []) {
@@ -168,6 +174,7 @@ final class PHPStanConfig
         $entry = array_filter(
             [
                 'identifier' => $identifier,
+                'identifiers' => $identifiers === [] ? null : $identifiers,
                 'message' => $message,
                 'messages' => $messages === [] ? null : $messages,
                 'path' => $count === null ? null : $paths[0],
@@ -195,6 +202,17 @@ final class PHPStanConfig
         );
 
         return $this->withConfig(['services' => [$service]]);
+    }
+
+    /**
+     * Declares methods that a class has only at runtime, such as a macro, for the stubbedMethods
+     * parameter of hihaho/phpstan-rules. Without that extension PHPStan rejects the parameter.
+     *
+     * @param array<string, string> $methods method name => return type
+     */
+    public function withStubbedMethods(string $class, array $methods): self
+    {
+        return $this->withParameters(['stubbedMethods' => [ltrim($class, '\\') => $methods]]);
     }
 
     /**
@@ -285,7 +303,8 @@ final class PHPStanConfig
     }
 
     /**
-     * Removes every ignoreErrors entry, present now, that has one of these identifiers.
+     * Removes every ignoreErrors entry, present now, that has one of these identifiers. An entry
+     * with a list of identifiers loses only the identifier given, and goes when its list is empty.
      *
      * @param list<string> $identifiers
      */
@@ -293,16 +312,15 @@ final class PHPStanConfig
     {
         $entries = $this->parameters()['ignoreErrors'] ?? [];
         $entries = is_array($entries) ? array_values($entries) : [];
-        $identifierOf = static fn (mixed $entry): ?string => is_array($entry) && is_string($entry['identifier'] ?? null) ? $entry['identifier'] : null;
 
         foreach ($identifiers as $identifier) {
-            $kept = array_values(array_filter($entries, static fn (mixed $entry): bool => $identifierOf($entry) !== $identifier));
+            $kept = self::withoutIdentifier($entries, $identifier);
 
-            if (count($kept) === count($entries)) {
+            if ($kept === $entries) {
                 throw new InvalidArgumentException(sprintf(
                     'withoutIgnoredErrors(): no ignored error has the identifier "%s". Present: %s.',
                     $identifier,
-                    self::listOrNone(array_filter(array_map($identifierOf, $entries), is_string(...))),
+                    self::listOrNone(array_merge(...array_map(self::identifiersOf(...), $entries))),
                 ));
             }
 
@@ -383,6 +401,47 @@ final class PHPStanConfig
         }
 
         return $present;
+    }
+
+    /**
+     * @param list<mixed> $entries
+     * @return list<mixed>
+     */
+    private static function withoutIdentifier(array $entries, string $identifier): array
+    {
+        $kept = [];
+
+        foreach ($entries as $entry) {
+            $present = self::identifiersOf($entry);
+
+            if (! is_array($entry) || ! in_array($identifier, $present, true)) {
+                $kept[] = $entry;
+
+                continue;
+            }
+
+            $remaining = array_values(array_diff($present, [$identifier]));
+
+            if ($remaining !== []) {
+                $kept[] = array_replace($entry, ['identifiers' => $remaining]);
+            }
+        }
+
+        return $kept;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function identifiersOf(mixed $entry): array
+    {
+        if (! is_array($entry)) {
+            return [];
+        }
+
+        $identifiers = is_array($entry['identifiers'] ?? null) ? $entry['identifiers'] : [$entry['identifier'] ?? null];
+
+        return array_values(array_filter($identifiers, is_string(...)));
     }
 
     /**
