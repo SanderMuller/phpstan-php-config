@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## v1.1.0 - 2026-12-22
+
+Three things a `phpstan.php` could only write through raw arrays now have a method.
+
+- `withIgnoredError()` takes `messages:`, a list of patterns, and `count:`. A counted entry needs exactly one path, which the builder writes as PHPStan's singular `path` key.
+- `withService(class, arguments, tags)` registers a service, such as a project's own PHPStan extension, without `withConfig(['services' => …])`.
+- `withReplacedParameter('laravel.staticMacroClasses', [...])` sets one parameter at a dotted path and replaces it. An array value also replaces what PHPStan or an extension sets for that key; `withParameters()` appends to such a list, which repeats the defaults when you pass the full list.
+
+```php
+return PHPStanConfig::configure(__DIR__)
+    ->withIgnoredError(identifier: 'return.type', paths: ['src/Legacy.php'], count: 2)
+    ->withService(App\PHPStan\StrReturnTypeExtension::class, tags: ['phpstan.broker.dynamicFunctionReturnTypeExtension'])
+    ->withReplacedParameter('dynamicConstantNames', ['APP_DEBUG'])
+    ->build();
+```
+
+No change to existing methods.
+
+**Full Changelog**: https://github.com/SanderMuller/phpstan-php-config/compare/v1.0.0...v1.1.0
+
 ## v1.0.0 - 2026-12-21
 
 First release. Write `phpstan.php` with a fluent builder instead of NEON:
