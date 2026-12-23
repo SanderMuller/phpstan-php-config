@@ -55,7 +55,7 @@ Relative paths resolve against the root you pass to `configure()`, in the same k
 |---|---|
 | `withPaths(list)` | Replaces `paths` |
 | `withAdditionalPaths(list)` | Appends to `paths` |
-| `withExcludePaths(list)` | Appends to `excludePaths.analyseAndScan` |
+| `withExcludePaths(list, keepScanning: false)` | Appends to `excludePaths.analyseAndScan`. With `keepScanning: true`, appends to `excludePaths.analyse`: PHPStan reports no errors in the paths, but still finds what they declare |
 | `withLevel(int\|string)` | Replaces `level` |
 | `withTmpDir(string)` | Replaces `tmpDir` |
 | `withBootstrapFiles(list)` | Appends to `bootstrapFiles` |
@@ -70,6 +70,7 @@ Relative paths resolve against the root you pass to `configure()`, in the same k
 | `withReplacedParameter(path, value)` | Sets the parameter at a dotted path, such as `laravel.staticMacroClasses`. An array replaces what PHPStan or an extension sets there, where `withParameters()` appends to it |
 | `withService(class, arguments, tags)` | Appends one service, such as a project's own PHPStan extension |
 | `withStubbedMethods(class, methods)` | Adds runtime methods of a class, as name => return type, to `stubbedMethods`. Needs `hihaho/phpstan-rules` |
+| `withCognitiveComplexity(class: null, function: null)` | Sets the limits in `cognitive_complexity`; a limit you leave out keeps its value. Needs `tomasvotruba/cognitive-complexity` |
 | `withConfig(array, replace: false)` | The same for any top-level section, such as `services` |
 | `withoutIncludes(list)`, `withoutRules(list)`, `withoutIgnoredErrors(identifiers)` | Remove entries; throw when nothing matches |
 | `toArray()` | The resolved config, without writing a file |

@@ -67,14 +67,15 @@ final class PHPStanConfig
     }
 
     /**
-     * Appends paths to exclude from analysis and scanning (excludePaths.analyseAndScan). Write
-     * excludePaths.analyse with withParameters().
+     * Appends paths to exclude from analysis and scanning (excludePaths.analyseAndScan). With
+     * keepScanning, PHPStan reports no errors in the paths but still finds the classes and
+     * functions they declare (excludePaths.analyse).
      *
      * @param list<string> $paths
      */
-    public function withExcludePaths(array $paths): self
+    public function withExcludePaths(array $paths, bool $keepScanning = false): self
     {
-        return $this->withParameters(['excludePaths' => ['analyseAndScan' => $paths]]);
+        return $this->withParameters(['excludePaths' => [$keepScanning ? 'analyse' : 'analyseAndScan' => $paths]]);
     }
 
     /**
@@ -229,6 +230,21 @@ final class PHPStanConfig
     public function withStubbedMethods(string $class, array $methods): self
     {
         return $this->withParameters(['stubbedMethods' => [ltrim($class, '\\') => $methods]]);
+    }
+
+    /**
+     * Sets the cognitive_complexity limits of tomasvotruba/cognitive-complexity. A limit you leave
+     * out keeps its current value. Without that extension PHPStan rejects the parameter.
+     */
+    public function withCognitiveComplexity(?int $class = null, ?int $function = null): self
+    {
+        $limits = array_filter(['class' => $class, 'function' => $function], is_int(...));
+
+        if ($limits === []) {
+            throw new InvalidArgumentException('withCognitiveComplexity() needs a class limit, a function limit or both.');
+        }
+
+        return $this->withParameters(['cognitive_complexity' => $limits]);
     }
 
     /**
