@@ -200,3 +200,18 @@ it('passes scan files to PHPStan as absolute paths', function (): void {
     expect(is_array($parameters) && is_array($parameters['scanFiles'] ?? null) ? $parameters['scanFiles'] : [$process->getErrorOutput()])
         ->toBe([$this->project->root . '/helpers.php']);
 });
+
+it('ignores an error with its exact message', function (string $rawMessage, array $identifiers): void {
+    $ignore = var_export($rawMessage, return: true);
+    $this->project->writeConfig("return PHPStanConfig::configure(__DIR__)->withPaths(['src'])->withLevel(5)->withTmpDir('.cache/phpstan')->withIgnoredError(rawMessage: {$ignore}, reportUnmatched: false)->build();");
+
+    $result = $this->project->analyse();
+
+    expect($result['identifiers'])->toBe($identifiers, $result['output']);
+})->with([
+    'the whole message' => ['Function brokenReturn() should return int but returns string.', []],
+    'a part of the message' => ['should return', ['return.type']],
+])->skip(
+    fn (): bool => version_compare((string) InstalledVersions::getPrettyVersion('phpstan/phpstan'), '2.1.24', '<'),
+    'PHPStan accepts a rawMessage from 2.1.24.',
+);

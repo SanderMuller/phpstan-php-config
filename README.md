@@ -54,6 +54,7 @@ Relative paths resolve against the root you pass to `configure()`, in the same k
 | Method | Effect |
 |---|---|
 | `withPaths(list)` | Replaces `paths` |
+| `withAdditionalPaths(list)` | Appends to `paths` |
 | `withExcludePaths(list)` | Appends to `excludePaths.analyseAndScan` |
 | `withLevel(int\|string)` | Replaces `level` |
 | `withTmpDir(string)` | Replaces `tmpDir` |
@@ -64,7 +65,7 @@ Relative paths resolve against the root you pass to `configure()`, in the same k
 | `withBleedingEdge()` | Includes `bleedingEdge.neon` once |
 | `withBaseline(file = 'phpstan-baseline.neon')` | Includes the baseline when the file exists |
 | `withRules(list)` | Appends to `rules` |
-| `withIgnoredError(identifier, message, paths, reportUnmatched, messages, count, identifiers)` | Appends one `ignoreErrors` entry. With `count`, give exactly one path. `identifiers` needs PHPStan 2.1.19 |
+| `withIgnoredError(identifier, message, paths, reportUnmatched, messages, count, identifiers, rawMessage)` | Appends one `ignoreErrors` entry. With `count`, give exactly one path. `rawMessage` is the exact error message, without a pattern to escape. `identifiers` needs PHPStan 2.1.19, `rawMessage` 2.1.24 |
 | `withParameters(array, replace: false)` | Merges into `parameters`: maps merge, lists append, scalars replace. `replace: true` replaces each key given |
 | `withReplacedParameter(path, value)` | Sets the parameter at a dotted path, such as `laravel.staticMacroClasses`. An array replaces what PHPStan or an extension sets there, where `withParameters()` appends to it |
 | `withService(class, arguments, tags)` | Appends one service, such as a project's own PHPStan extension |

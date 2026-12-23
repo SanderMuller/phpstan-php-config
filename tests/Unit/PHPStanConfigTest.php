@@ -104,6 +104,18 @@ describe('paths', function (): void {
         expect(parametersOf($config)['facadeSpyTestPaths'])->toBe(['tests/*']);
     });
 
+    it('appends additional paths to the paths set before', function (): void {
+        $config = PHPStanConfig::configure($this->root)->withPaths(['app'])->withAdditionalPaths(['packages/rating/src', 'app']);
+
+        expect(parametersOf($config)['paths'])->toBe([$this->root . '/app', $this->root . '/packages/rating/src']);
+    });
+
+    it('sets the paths with additional paths when none is set', function (): void {
+        $config = PHPStanConfig::configure($this->root)->withAdditionalPaths(['src']);
+
+        expect(parametersOf($config)['paths'])->toBe([$this->root . '/src']);
+    });
+
     it('appends exclude paths to analyseAndScan', function (): void {
         $config = PHPStanConfig::configure($this->root)->withExcludePaths(['bootstrap/cache'])->withExcludePaths(['.cache']);
 
@@ -221,9 +233,9 @@ describe('rules and ignored errors', function (): void {
         PHPStanConfig::configure($this->root)->withIgnoredError(identifier: 'cast.int', identifiers: ['cast.string']);
     })->throws(InvalidArgumentException::class, 'not both');
 
-    it('needs an identifier, identifiers, a message or messages for an ignored error', function (): void {
+    it('needs an identifier, a message or a raw message for an ignored error', function (): void {
         PHPStanConfig::configure($this->root)->withIgnoredError(paths: ['tests/*']);
-    })->throws(InvalidArgumentException::class, 'needs an identifier, identifiers, a message or messages');
+    })->throws(InvalidArgumentException::class, 'needs an identifier, identifiers, a message, messages or a rawMessage');
 
     it('writes a list of messages', function (): void {
         $config = PHPStanConfig::configure($this->root)
@@ -237,6 +249,23 @@ describe('rules and ignored errors', function (): void {
     it('takes a message or messages, not both', function (): void {
         PHPStanConfig::configure($this->root)->withIgnoredError(message: '#a#', messages: ['#b#']);
     })->throws(InvalidArgumentException::class, 'takes a message or messages, not both');
+
+    it('writes a raw message as given', function (): void {
+        $config = PHPStanConfig::configure($this->root)
+            ->withIgnoredError(paths: ['src/A.php'], count: 2, rawMessage: 'Method App\\A::b() should return int but returns string|null.');
+
+        expect(parametersOf($config)['ignoreErrors'])->toBe([
+            ['rawMessage' => 'Method App\\A::b() should return int but returns string|null.', 'path' => $this->root . '/src/A.php', 'count' => 2],
+        ]);
+    });
+
+    it('takes a raw message or a message, not both', function (): void {
+        PHPStanConfig::configure($this->root)->withIgnoredError(message: '#a#', rawMessage: 'b');
+    })->throws(InvalidArgumentException::class, 'takes a rawMessage or a message pattern, not both');
+
+    it('takes a raw message or messages, not both', function (): void {
+        PHPStanConfig::configure($this->root)->withIgnoredError(messages: ['#a#'], rawMessage: 'b');
+    })->throws(InvalidArgumentException::class, 'takes a rawMessage or a message pattern, not both');
 
     it('writes a counted entry with the singular path', function (): void {
         $config = PHPStanConfig::configure($this->root)
