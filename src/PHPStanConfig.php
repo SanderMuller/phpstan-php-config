@@ -233,6 +233,21 @@ final class PHPStanConfig
     }
 
     /**
+     * Sets the cognitive_complexity limits of tomasvotruba/cognitive-complexity. A limit you leave
+     * out keeps its current value. Without that extension PHPStan rejects the parameter.
+     */
+    public function withCognitiveComplexity(?int $class = null, ?int $function = null): self
+    {
+        $limits = array_filter(['class' => $class, 'function' => $function], is_int(...));
+
+        if ($limits === []) {
+            throw new InvalidArgumentException('withCognitiveComplexity() needs a class limit, a function limit or both.');
+        }
+
+        return $this->withParameters(['cognitive_complexity' => $limits]);
+    }
+
+    /**
      * Sets one parameter, at a dotted path such as "laravel.staticMacroClasses", and replaces its
      * value. An array value also replaces what PHPStan or an extension sets for that key, where
      * withParameters() merges into it and appends to its lists.

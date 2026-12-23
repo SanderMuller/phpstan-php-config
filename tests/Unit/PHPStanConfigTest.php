@@ -431,6 +431,26 @@ describe('without*()', function (): void {
     })->throws(InvalidArgumentException::class, 'Present: none');
 });
 
+describe('withCognitiveComplexity()', function (): void {
+    it('replaces the limits given and keeps the other', function (): void {
+        $config = PHPStanConfig::configure($this->root)
+            ->withCognitiveComplexity(class: 40, function: 9)
+            ->withCognitiveComplexity(class: 60);
+
+        expect(parametersOf($config)['cognitive_complexity'])->toBe(['class' => 60, 'function' => 9]);
+    });
+
+    it('accepts a limit of zero', function (): void {
+        $config = PHPStanConfig::configure($this->root)->withCognitiveComplexity(function: 0);
+
+        expect(parametersOf($config)['cognitive_complexity'])->toBe(['function' => 0]);
+    });
+
+    it('rejects a call without a limit', function (): void {
+        PHPStanConfig::configure($this->root)->withCognitiveComplexity();
+    })->throws(InvalidArgumentException::class, 'needs a class limit, a function limit or both');
+});
+
 it('merges the stubbed methods of each class', function (): void {
     $config = PHPStanConfig::configure($this->root)
         ->withStubbedMethods(Generator::class, ['vtt' => 'string'])
