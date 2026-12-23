@@ -105,6 +105,19 @@ it('excludes a path from analysis', function (): void {
     expect($result['identifiers'])->toBe([], $result['output'])->and($result['exit'])->toBe(0);
 });
 
+it('still finds the functions of an excluded path only with keepScanning', function (string $arguments, array $identifiers): void {
+    file_put_contents($this->project->root . '/src/Broken.php', "<?php declare(strict_types=1);\n\nfunction excludedHelper(): int\n{\n    return 'no int';\n}\n");
+    file_put_contents($this->project->root . '/src/Caller.php', "<?php declare(strict_types=1);\n\necho excludedHelper();\n");
+    $this->project->writeConfig("return PHPStanConfig::configure(__DIR__)->withPaths(['src'])->withExcludePaths({$arguments})->withLevel(5)->withTmpDir('.cache/phpstan')->build();");
+
+    $result = $this->project->analyse();
+
+    expect($result['identifiers'])->toBe($identifiers, $result['output']);
+})->with([
+    'keepScanning' => ["['src/Broken.php'], keepScanning: true", []],
+    'default' => ["['src/Broken.php']", ['function.notFound']],
+]);
+
 it('shows absolute paths in dump-parameters', function (): void {
     $this->project->writeConfig("return PHPStanConfig::configure(__DIR__)->withPaths(['src'])->withLevel(5)->withTmpDir('.cache/phpstan')->build();");
 

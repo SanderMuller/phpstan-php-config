@@ -67,14 +67,15 @@ final class PHPStanConfig
     }
 
     /**
-     * Appends paths to exclude from analysis and scanning (excludePaths.analyseAndScan). Write
-     * excludePaths.analyse with withParameters().
+     * Appends paths to exclude from analysis and scanning (excludePaths.analyseAndScan). With
+     * keepScanning, PHPStan reports no errors in the paths but still finds the classes and
+     * functions they declare (excludePaths.analyse).
      *
      * @param list<string> $paths
      */
-    public function withExcludePaths(array $paths): self
+    public function withExcludePaths(array $paths, bool $keepScanning = false): self
     {
-        return $this->withParameters(['excludePaths' => ['analyseAndScan' => $paths]]);
+        return $this->withParameters(['excludePaths' => [$keepScanning ? 'analyse' : 'analyseAndScan' => $paths]]);
     }
 
     /**

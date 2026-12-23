@@ -55,7 +55,7 @@ Relative paths resolve against the root you pass to `configure()`, in the same k
 |---|---|
 | `withPaths(list)` | Replaces `paths` |
 | `withAdditionalPaths(list)` | Appends to `paths` |
-| `withExcludePaths(list)` | Appends to `excludePaths.analyseAndScan` |
+| `withExcludePaths(list, keepScanning: false)` | Appends to `excludePaths.analyseAndScan`. With `keepScanning: true`, appends to `excludePaths.analyse`: PHPStan reports no errors in the paths, but still finds what they declare |
 | `withLevel(int\|string)` | Replaces `level` |
 | `withTmpDir(string)` | Replaces `tmpDir` |
 | `withBootstrapFiles(list)` | Appends to `bootstrapFiles` |

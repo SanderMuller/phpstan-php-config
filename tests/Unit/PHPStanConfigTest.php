@@ -122,6 +122,18 @@ describe('paths', function (): void {
         expect(parametersOf($config)['excludePaths'])->toBe(['analyseAndScan' => [$this->root . '/bootstrap/cache', $this->root . '/.cache']]);
     });
 
+    it('appends exclude paths to analyse with keepScanning', function (): void {
+        $config = PHPStanConfig::configure($this->root)
+            ->withExcludePaths(['.cache'])
+            ->withExcludePaths(['tests/Pest.php'], keepScanning: true)
+            ->withExcludePaths(['tests/helpers.php'], keepScanning: true);
+
+        expect(parametersOf($config)['excludePaths'])->toBe([
+            'analyseAndScan' => [$this->root . '/.cache'],
+            'analyse' => [$this->root . '/tests/Pest.php', $this->root . '/tests/helpers.php'],
+        ]);
+    });
+
     it('turns a list of exclude paths into analyseAndScan, which a PHP config needs', function (): void {
         $config = PHPStanConfig::configure($this->root)
             ->withParameters(['excludePaths' => ['build']])
