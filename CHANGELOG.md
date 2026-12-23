@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## v1.5.0 - 2026-12-23
+
+### Added
+
+- Added `keepScanning` to `withExcludePaths()`, which skips errors in a file while PHPStan still finds its functions and classes (#6).
+- Added `withCognitiveComplexity()`, which sets the class limit, the function limit or both (#6).
+  Requires `tomasvotruba/cognitive-complexity`.
+  ```php
+  return PHPStanConfig::configure(__DIR__)
+      ->withPaths(['src', 'tests'])
+      ->withExcludePaths(['tests/Pest.php'], keepScanning: true)
+      ->withCognitiveComplexity(class: 60, function: 25)
+      ->build();
+  ```
+
+**Full changelog:** https://github.com/SanderMuller/phpstan-php-config/compare/v1.4.0...v1.5.0
+
 ## v1.4.0 - 2026-12-23
 
 ### Added
