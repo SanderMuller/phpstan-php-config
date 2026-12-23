@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## v1.4.0 - 2026-12-23
+
+### Added
+
+- Added `withAdditionalPaths()`, which adds paths to the ones already set instead of replacing them (#5).
+- Added `rawMessage` to `withIgnoredError()`, which ignores an error by its exact text, without a regular expression (#5).
+  Requires PHPStan 2.1.24.
+  ```php
+  return PHPStanConfig::configure(__DIR__)
+      ->withPaths(['src'])
+      ->withAdditionalPaths(['benchmarks'])
+      ->withIgnoredError(rawMessage: 'Function total() should return int but returns string.')
+      ->build();
+  ```
+
+**Full changelog:** https://github.com/SanderMuller/phpstan-php-config/compare/v1.3.0...v1.4.0
+
 ## v1.3.0 - 2026-12-22
 
 `withIgnoredError()` takes `identifiers`, a list, in place of `identifier`. PHPStan accepts that list from 2.1.19. `withStubbedMethods()` declares methods that a class has only at runtime, for the `stubbedMethods` parameter of `hihaho/phpstan-rules`.
