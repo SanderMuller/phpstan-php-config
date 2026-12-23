@@ -57,6 +57,16 @@ final class PHPStanConfig
     }
 
     /**
+     * Appends paths to analyse, such as a directory that a preset does not list.
+     *
+     * @param list<string> $paths
+     */
+    public function withAdditionalPaths(array $paths): self
+    {
+        return $this->withParameters(['paths' => $paths]);
+    }
+
+    /**
      * Appends paths to exclude from analysis and scanning (excludePaths.analyseAndScan). Write
      * excludePaths.analyse with withParameters().
      *
@@ -139,8 +149,8 @@ final class PHPStanConfig
 
     /**
      * Appends one ignoreErrors entry. With $count, give exactly one path: PHPStan matches a
-     * counted entry against its singular path key. PHPStan accepts $identifiers from 2.1.19. An entry with rawMessage goes through
-     * withParameters().
+     * counted entry against its singular path key. PHPStan accepts $identifiers from 2.1.19, and
+     * $rawMessage, the exact error message instead of a regular expression, from 2.1.24.
      *
      * @param list<string> $paths
      * @param list<string> $messages
@@ -154,9 +164,10 @@ final class PHPStanConfig
         array $messages = [],
         ?int $count = null,
         array $identifiers = [],
+        ?string $rawMessage = null,
     ): self {
-        if ($identifier === null && $identifiers === [] && $message === null && $messages === []) {
-            throw new InvalidArgumentException('withIgnoredError() needs an identifier, identifiers, a message or messages.');
+        if ($identifier === null && $identifiers === [] && $message === null && $messages === [] && $rawMessage === null) {
+            throw new InvalidArgumentException('withIgnoredError() needs an identifier, identifiers, a message, messages or a rawMessage.');
         }
 
         if ($identifier !== null && $identifiers !== []) {
@@ -165,6 +176,10 @@ final class PHPStanConfig
 
         if ($message !== null && $messages !== []) {
             throw new InvalidArgumentException('withIgnoredError() takes a message or messages, not both.');
+        }
+
+        if ($rawMessage !== null && ($message !== null || $messages !== [])) {
+            throw new InvalidArgumentException('withIgnoredError() takes a rawMessage or a message pattern, not both.');
         }
 
         if ($count !== null && count($paths) !== 1) {
@@ -177,6 +192,7 @@ final class PHPStanConfig
                 'identifiers' => $identifiers === [] ? null : $identifiers,
                 'message' => $message,
                 'messages' => $messages === [] ? null : $messages,
+                'rawMessage' => $rawMessage,
                 'path' => $count === null ? null : $paths[0],
                 'paths' => $count !== null || $paths === [] ? null : $paths,
                 'count' => $count,
